@@ -1,5 +1,5 @@
-# Open WebUI（チャット画面）だけを Docker で動かします。
-# Ollama（推論エンジン）は Metal GPU を使うため、ホスト（macOS）に Ollama.app としてインストールします。
+# Open WebUI (チャット画面) だけを Docker で動かします。
+# Ollama (推論エンジン) は Metal GPU を使うため、ホスト (macOS) に Ollama.app としてインストールします。
 #   → Docker Desktop for Mac はコンテナに GPU を渡せないため、Ollama を Docker に入れると CPU 推論になり非常に遅くなります。
 
 services:
@@ -20,7 +20,7 @@ services:
       - open-webui-data:/app/backend/data
 
     environment:
-      # --- セッションの署名キー（setup.sh が .env に生成する） ---
+      # --- セッションの署名キー (setup.sh が .env に生成する) ---
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?.env に WEBUI_SECRET_KEY がありません。scripts/setup.sh を実行してください}
 
       # --- 接続先: ホストの Ollama のみ ---
@@ -41,12 +41,12 @@ services:
       ENABLE_COMMUNITY_SHARING: "false"
       ENABLE_IMAGE_GENERATION: "false"
 
-      # --- 文書の埋め込み（RAG）も Ollama で行い、Hugging Face からのダウンロードを不要にする ---
+      # --- 文書の埋め込み (RAG) も Ollama で行い、Hugging Face からのダウンロードを不要にする ---
       RAG_EMBEDDING_ENGINE: "ollama"
       RAG_EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
       RAG_OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
 
-      # 個人利用でもログイン必須にしておく（最初に登録したユーザーが管理者になる）
+      # 個人利用でもログイン必須にしておく (最初に登録したユーザーが管理者になる)
       WEBUI_AUTH: "true"
 
 volumes:

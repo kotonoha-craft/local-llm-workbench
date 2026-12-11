@@ -1,0 +1,32 @@
+// 専用の VS Code (scripts/code.sh で起動するもの) の設定
+//
+// scripts/code.sh が起動するたびに .local/vscode/user-data/User/settings.json へコピーします。
+// VS Code の画面で設定を変えても次の起動時にこのファイルの内容に戻るため、
+// 設定を変えたい場合はこのファイルを編集してください。
+{
+  // ---- 自動アップデートを止める ----
+  "update.mode": "none",                         // VS Code 本体を自動で更新しない
+  "update.showReleaseNotes": false,              // 更新後のリリースノートを開かない
+  "extensions.autoUpdate": "off",                // 拡張機能 (Cline など) を自動で更新しない (VS Code 1.125 以降は "on" / "off" で指定する)
+  "extensions.autoCheckUpdates": false,          // 拡張機能の更新を確認しに行かない
+  "extensions.ignoreRecommendations": true,      // おすすめ拡張機能の案内を出さない
+
+  // ---- 利用状況の送信 (テレメトリ) を止める ----
+  "telemetry.telemetryLevel": "off",             // VS Code のテレメトリをオフ (Cline もこの設定に従う)
+  "workbench.enableExperiments": false,          // 実験的機能の配信を受け取らない
+
+  // ---- VS Code に組み込まれた AI 機能 (GitHub Copilot) を止める ----
+  "chat.disableAIFeatures": true,
+
+  // ---- 外部へ情報を取りに行く機能を止める ----
+  "workbench.settings.enableNaturalLanguageSearch": false, // 設定の検索をオンラインで行わない
+  "npm.fetchOnlinePackageInfo": false,           // package.json のパッケージ情報を npm から取得しない
+  "json.schemaDownload.enable": false,           // JSON スキーマをダウンロードしない
+  "typescript.disableAutomaticTypeAcquisition": true, // 型定義を自動でダウンロードしない
+  "git.autofetch": false,                        // Git のリモートを自動で取得しない
+  "workbench.cloudChanges.autoResume": "off",    // クラウド経由の作業の引き継ぎを使わない
+  "workbench.cloudChanges.continueOn": "off",
+
+  // ---- 起動時の画面 ----
+  "workbench.startupEditor": "none"
+}

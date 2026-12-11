@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ollama（ホスト）と Open WebUI（Docker）を起動する
+# Ollama (ホスト) と Open WebUI (Docker) を起動する
 set -euo pipefail
 # shellcheck source=scripts/lib.sh
 . "$(dirname "$0")/lib.sh"
@@ -12,8 +12,10 @@ start_ollama
 
 info "Open WebUI を起動します"
 compose up -d
+mkdir -p "${LOCAL_DIR}"
+touch "${OPEN_WEBUI_MARKER}"
 
-info "Open WebUI の起動を待っています（初回は1分ほどかかることがあります）"
+info "Open WebUI の起動を待っています (初回は1分ほどかかることがあります)"
 for _ in $(seq 1 90); do
   if curl -fsS --max-time 2 "http://127.0.0.1:${OPEN_WEBUI_PORT}/health" >/dev/null 2>&1; then
     ok "起動しました → http://localhost:${OPEN_WEBUI_PORT}"

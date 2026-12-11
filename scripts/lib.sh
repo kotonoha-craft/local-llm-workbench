@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# 各スクリプトから読み込む共通処理（macOS 標準の bash 3.2 でも動くように書いています）
+# 各スクリプトから読み込む共通処理 (macOS 標準の bash 3.2 でも動くように書いています)
 #
 # Ollama は /Applications ではなく、このリポジトリの .local/ に置いて動かします。
-#   .local/bin/ollama      Ollama 本体（setup.sh が GitHub の公式リリースからダウンロード）
-#   .local/home/.ollama/   Ollama が使う設定・鍵などの置き場所（HOME をここに向ける）
-#   .local/models/         モデル本体（OLLAMA_MODELS）
+#   .local/bin/ollama      Ollama 本体 (setup.sh が GitHub の公式リリースからダウンロード)
+#   .local/home/.ollama/   Ollama が使う設定・鍵などの置き場所 (HOME をここに向ける)
+#   .local/models/         モデル本体 (OLLAMA_MODELS)
 #   .local/logs/           サーバーのログ
 # .local/ は .gitignore で Git の管理外にしています。
 
@@ -24,6 +24,26 @@ OLLAMA_SERVER_JSON="${OLLAMA_HOME_DIR}/.ollama/server.json"
 OLLAMA_RELEASE_API="https://api.github.com/repos/ollama/ollama/releases"
 # shellcheck disable=SC2034
 OLLAMA_ASSET_NAME="ollama-darwin.tgz"
+
+# 専用の VS Code (scripts/code.sh で起動するもの)
+#   .local/vscode/user-data   設定・状態 (--user-data-dir)
+#   .local/vscode/extensions  拡張機能 (--extensions-dir)
+#   .local/cline              Cline の設定・作業履歴 (CLINE_DIR)
+VSCODE_DIR="${LOCAL_DIR}/vscode"
+VSCODE_USER_DATA_DIR="${VSCODE_DIR}/user-data"
+VSCODE_EXTENSIONS_DIR="${VSCODE_DIR}/extensions"
+# shellcheck disable=SC2034
+VSCODE_SETTINGS_SRC="${REPO_ROOT}/config/vscode/settings.json"
+# shellcheck disable=SC2034
+VSCODE_SETTINGS_DST="${VSCODE_USER_DATA_DIR}/User/settings.json"
+CLINE_HOME_DIR="${LOCAL_DIR}/cline"
+# shellcheck disable=SC2034
+CLINE_EXTENSION_ID="saoudrizwan.claude-dev"
+VSCODE_APP_CLI="/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+
+# start.sh で Open WebUI を起動したことの記録 (stop.sh で削除する)
+# shellcheck disable=SC2034
+OPEN_WEBUI_MARKER="${LOCAL_DIR}/open-webui.running"
 
 OLLAMA_LISTEN="127.0.0.1:11434"
 OLLAMA_URL="http://${OLLAMA_LISTEN}"
@@ -54,7 +74,7 @@ ollama_installed() {
 }
 
 # このリポジトリの Ollama を、このリポジトリ専用の環境変数で実行する
-#   HOME          → .local/home（~/.ollama の代わりに .local/home/.ollama を使わせる）
+#   HOME          → .local/home (~/.ollama の代わりに .local/home/.ollama を使わせる)
 #   OLLAMA_MODELS → .local/models
 #   OLLAMA_NO_CLOUD=1 → クラウドモデル・Web 検索を無効化
 #   OLLAMA_HOST   → 127.0.0.1 のみで待ち受け
@@ -72,7 +92,7 @@ ollama_is_up() {
   curl -fsS --max-time 2 "${OLLAMA_URL}/api/version" >/dev/null 2>&1
 }
 
-# このリポジトリから起動したサーバーの PID（動いていなければ空）
+# このリポジトリから起動したサーバーの PID (動いていなければ空)
 our_ollama_pid() {
   local pid
   [ -f "${OLLAMA_PID_FILE}" ] || return 0
@@ -82,9 +102,9 @@ our_ollama_pid() {
   fi
 }
 
-# 11434 番ポートで待ち受けているプロセスの PID（いなければ空）
+# 11434 番ポートで待ち受けているプロセスの PID (いなければ空)
 #   lsof は該当がないと終了コード 1 を返すため、|| true で正常終了扱いにする
-#   （set -e のスクリプトから呼んでも止まらないようにするため）
+#   (set -e のスクリプトから呼んでも止まらないようにするため)
 port_owner_pid() {
   { lsof -nP -iTCP:11434 -sTCP:LISTEN -t 2>/dev/null || true; } | head -n1
 }
@@ -92,7 +112,7 @@ port_owner_pid() {
 # set -e のスクリプトが予期せず止まったときに、どこで止まったかを表示する
 enable_error_report() {
   set -E
-  trap 'fail "予期しないエラーで停止しました（$(basename "$0") ${LINENO} 行目: ${BASH_COMMAND}）"' ERR
+  trap 'fail "予期しないエラーで停止しました ($(basename "${BASH_SOURCE[0]:-$0}") ${LINENO} 行目: ${BASH_COMMAND})"' ERR
 }
 
 wait_for_ollama() {
@@ -103,20 +123,20 @@ wait_for_ollama() {
   return 1
 }
 
-# このリポジトリの Ollama サーバーを起動する（起動済みなら何もしない）
+# このリポジトリの Ollama サーバーを起動する (起動済みなら何もしない)
 start_ollama() {
   local pid owner
   pid="$(our_ollama_pid)"
   if [ -n "${pid}" ]; then
-    wait_for_ollama || die "Ollama（PID: ${pid}）が応答しません。./scripts/stop.sh --all の後に再実行してください"
-    ok "Ollama は起動しています（PID: ${pid}）"
+    wait_for_ollama || die "Ollama (PID: ${pid}) が応答しません。./scripts/stop.sh --all の後に再実行してください"
+    ok "Ollama は起動しています (PID: ${pid})"
     return 0
   fi
 
-  # 別の Ollama（/Applications の Ollama.app など）がポートを使っていないか
+  # 別の Ollama (/Applications の Ollama.app など) がポートを使っていないか
   owner="$(port_owner_pid)"
   if [ -n "${owner}" ]; then
-    fail "11434 番ポートを別のプロセスが使っています（PID: ${owner}）"
+    fail "11434 番ポートを別のプロセスが使っています (PID: ${owner})"
     ps -o pid=,command= -p "${owner}" 2>/dev/null | sed 's/^/    /'
     echo "    /Applications の Ollama.app などが起動している場合は、メニューバーから終了してから再実行してください"
     exit 1
@@ -125,7 +145,7 @@ start_ollama() {
   ollama_installed || die "Ollama がありません。先に ./scripts/setup.sh を実行してください"
   mkdir -p "${OLLAMA_HOME_DIR}/.ollama" "${OLLAMA_MODELS_DIR}" "${OLLAMA_LOG_DIR}"
 
-  info "Ollama サーバーを起動します（ログ: .local/logs/ollama.log）"
+  info "Ollama サーバーを起動します (ログ: .local/logs/ollama.log)"
   nohup env \
     HOME="${OLLAMA_HOME_DIR}" \
     OLLAMA_MODELS="${OLLAMA_MODELS_DIR}" \
@@ -135,7 +155,7 @@ start_ollama() {
   echo $! > "${OLLAMA_PID_FILE}"
 
   wait_for_ollama || die "Ollama が起動しませんでした。ログを確認してください: ${OLLAMA_LOG_FILE}"
-  ok "Ollama を起動しました（PID: $(cat "${OLLAMA_PID_FILE}")）"
+  ok "Ollama を起動しました (PID: $(cat "${OLLAMA_PID_FILE}"))"
 }
 
 # このリポジトリの Ollama サーバーを停止する
@@ -162,7 +182,7 @@ stop_ollama() {
 }
 
 # ---------------------------------------------------------------
-# 確認の表示と判定（verify-offline.sh / check-stopped.sh で共通）
+# 確認の表示と判定 (verify-offline.sh / check-stopped.sh で共通)
 #   確認ごとに「確認内容」「実際に実行したコマンド」「出力」「終了コード」「判定」を表示する
 #   コマンドはリポジトリのディレクトリで bash -o pipefail -c '<表示したコマンド>' として実行する
 # ---------------------------------------------------------------
@@ -177,7 +197,7 @@ LAST_STATUS=""
 hr() { printf '%s\n' "------------------------------------------------------------------------"; }
 section() { echo; printf '\033[1m==== %s ====\033[0m\n' "$*"; }
 
-# 判定に使う小さな関数（$OUT と $RC を見る）
+# 判定に使う小さな関数 ($OUT と $RC を見る)
 rc_is()     { [ "${RC}" -eq "$1" ]; }
 rc_not()    { [ "${RC}" -ne "$1" ]; }
 out_has()   { printf '%s\n' "${OUT}" | grep -Eq -- "$1"; }
@@ -189,6 +209,7 @@ print_status() {
     NG)   printf '\033[31m[ NG ]\033[0m %s\n' "$2" ;;
     WARN) printf '\033[33m[WARN]\033[0m %s\n' "$2" ;;
     SKIP) printf '\033[90m[SKIP]\033[0m %s\n' "$2" ;;
+    NA)   printf '\033[90m[ -- ]\033[0m %s\n' "$2" ;;
   esac
 }
 
@@ -200,7 +221,7 @@ record() {
 }
 
 # run_check <確認内容> <実行するコマンド> <判定式> <OK のときの説明> <NG のときの説明> [warn]
-#   判定式が成功すれば OK、失敗すれば NG（6 番目に warn を渡すと NG の代わりに WARN）
+#   判定式が成功すれば OK、失敗すれば NG (6 番目に warn を渡すと NG の代わりに WARN)
 run_check() {
   local title="$1" cmd="$2" judge="$3" ok_msg="$4" ng_msg="$5" level="${6:-required}"
   CHECK_NO=$((CHECK_NO + 1))
@@ -229,6 +250,17 @@ run_check() {
 }
 
 # skip_check <確認内容> <実行しない理由>
+# na_check <確認内容> <対象外の理由>
+#   今の使い方では関係のない確認。実行せず、NG にも数えない
+na_check() {
+  CHECK_NO=$((CHECK_NO + 1))
+  echo
+  hr
+  printf '[確認 %d] %s\n' "${CHECK_NO}" "$1"
+  print_status NA "対象外: $2"
+  record NA "$1"
+}
+
 skip_check() {
   CHECK_NO=$((CHECK_NO + 1))
   echo
@@ -254,8 +286,39 @@ print_summary() {
   if [ "${NG_COUNT}" -eq 0 ]; then
     print_status OK "すべての確認に通りました"
   else
-    print_status NG "NG または未実行（SKIP）の確認が ${NG_COUNT} 件あります"
+    print_status NG "NG または未実行 (SKIP) の確認が ${NG_COUNT} 件あります"
   fi
+}
+
+# VS Code のコマンド (code) の場所。PATH になければアプリ内のものを使う (見つからなければ空)
+code_cli_path() {
+  if command -v code >/dev/null 2>&1; then
+    command -v code
+  elif [ -x "${VSCODE_APP_CLI}" ]; then
+    echo "${VSCODE_APP_CLI}"
+  fi
+}
+
+# 専用の VS Code を、このリポジトリ用の環境変数とフォルダで実行する
+#   DO_NOT_TRACK=1 / CLINE_TELEMETRY_DISABLED=1 → Cline のテレメトリをオフ
+#   CLINE_DIR → Cline の設定・作業履歴を .local/cline に置く
+code_cmd() {
+  local cli
+  cli="$(code_cli_path)"
+  [ -n "${cli}" ] || die "VS Code が見つかりません。https://code.visualstudio.com からインストールしてください"
+  env \
+    DO_NOT_TRACK=1 \
+    CLINE_TELEMETRY_DISABLED=1 \
+    CLINE_DIR="${CLINE_HOME_DIR}" \
+    "${cli}" \
+    --user-data-dir "${VSCODE_USER_DATA_DIR}" \
+    --extensions-dir "${VSCODE_EXTENSIONS_DIR}" \
+    "$@"
+}
+
+# 専用の VS Code が動いているか (コマンドラインに .local/vscode/user-data を含むプロセスがあるか)
+vscode_running() {
+  pgrep -f -- "${VSCODE_USER_DATA_DIR}" >/dev/null 2>&1
 }
 
 compose() {
