@@ -1,0 +1,53 @@
+# Open WebUI（チャット画面）だけを Docker で動かします。
+# Ollama（推論エンジン）は Metal GPU を使うため、ホスト（macOS）に Ollama.app としてインストールします。
+#   → Docker Desktop for Mac はコンテナに GPU を渡せないため、Ollama を Docker に入れると CPU 推論になり非常に遅くなります。
+
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:${OPEN_WEBUI_IMAGE_TAG:-main}
+    container_name: open-webui
+    restart: unless-stopped
+
+    # 127.0.0.1 にだけ公開し、同じ LAN の他の端末からはアクセスできないようにする
+    ports:
+      - "127.0.0.1:${OPEN_WEBUI_PORT:-3000}:8080"
+
+    # コンテナからホストの Ollama に到達するための名前
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    volumes:
+      - open-webui-data:/app/backend/data
+
+    environment:
+      # --- セッションの署名キー（setup.sh が .env に生成する） ---
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?.env に WEBUI_SECRET_KEY がありません。scripts/setup.sh を実行してください}
+
+      # --- 接続先: ホストの Ollama のみ ---
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      ENABLE_OPENAI_API: "false"          # OpenAI 等のクラウド API 接続を無効化
+
+      # --- オフライン動作 ---
+      OFFLINE_MODE: "true"                # バージョン確認・Hugging Face からのモデル自動取得を停止
+      HF_HUB_OFFLINE: "1"
+
+      # --- 解析・テレメトリの無効化 ---
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+      ANONYMIZED_TELEMETRY: "false"
+
+      # --- 外部へ出ていく機能の無効化 ---
+      ENABLE_WEB_SEARCH: "false"
+      ENABLE_COMMUNITY_SHARING: "false"
+      ENABLE_IMAGE_GENERATION: "false"
+
+      # --- 文書の埋め込み（RAG）も Ollama で行い、Hugging Face からのダウンロードを不要にする ---
+      RAG_EMBEDDING_ENGINE: "ollama"
+      RAG_EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      RAG_OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+
+      # 個人利用でもログイン必須にしておく（最初に登録したユーザーが管理者になる）
+      WEBUI_AUTH: "true"
+
+volumes:
+  open-webui-data:

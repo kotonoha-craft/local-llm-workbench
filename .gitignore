@@ -1,0 +1,17 @@
+# setup.sh がダウンロード・生成するもの（Ollama 本体、モデル、ログ、設定、Modelfile）
+.local/
+
+# 個人設定
+.env
+
+# 念のため、モデル本体のファイルは Git に入れない
+*.gguf
+*.safetensors
+*.dmg
+
+# macOS
+.DS_Store
+
+# エディタ
+.vscode/
+.idea/
